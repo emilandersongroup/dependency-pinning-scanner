@@ -1,0 +1,23 @@
+# Python and uv
+.venv/
+.uv-cache/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Local test and coverage output
+.pytest_cache/
+.coverage
+.coverage.*
+/htmlcov/
+
+# PyInstaller output and downloaded release assets
+/build/
+/dist/
+/dependency-pinning-scanner*.spec
+/dependency-pinning-scanner-linux-amd64
+/SHA256SUMS
+
+# Example scan output from the README
+/report.json

@@ -1,0 +1,14 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: local-app:dev
+    pull_policy: build
+  helper:
+    image: local-helper
+    pull_policy: never
+  cache:
+    image: redis:7.4.2
+  db:
+    image: postgres:16.3.0

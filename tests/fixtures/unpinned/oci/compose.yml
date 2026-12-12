@@ -1,0 +1,14 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: local-app:dev
+    pull_policy: build
+  helper:
+    image: local-helper
+    pull_policy: never
+  cache:
+    image: redis
+  db:
+    image: postgres:${DB_TAG}

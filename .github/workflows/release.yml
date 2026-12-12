@@ -1,0 +1,94 @@
+name: Release Linux x86-64
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  BINARY: dependency-pinning-scanner-linux-amd64
+
+jobs:
+  build:
+    if: github.event.deleted == false
+    runs-on: [self-hosted, linux, kel-gitrunner1]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Linux x86-64 build host and prepare executable temporary storage
+        shell: bash
+        run: |
+          [[ "$(uname -sm)" == "Linux x86_64" ]] || { echo "::error::Expected Linux x86-64"; exit 1; }
+          for tool in file objdump objcopy ldd; do
+            command -v "$tool" || { echo "::error::Missing build tool: $tool"; exit 1; }
+          done
+          # The runner's system /tmp is mounted noexec. PyInstaller extracts native libraries.
+          build_tmp="$(mktemp -d "$RUNNER_TEMP/scanner.XXXXXXXX")"
+          echo "TMPDIR=$build_tmp" >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.12"
+          enable-cache: false
+
+      - name: Install locked dependencies and run tests
+        run: |
+          uv sync --locked --python 3.13.18
+          .venv/bin/python -m unittest discover -s tests -v
+
+      - name: Build standalone executable
+        run: |
+          uv pip install --python .venv/bin/python --only-binary :all: --no-deps --require-hashes -r requirements-build.txt
+          uv pip check --python .venv/bin/python
+          .venv/bin/python -m PyInstaller --onefile --noupx --name "$BINARY" scan.py
+          file "dist/$BINARY" | grep -F 'ELF 64-bit LSB' | grep -F 'x86-64'
+
+      - name: Test packaged scanner and generate checksum
+        run: |
+          SCANNER_BINARY="$PWD/dist/$BINARY" .venv/bin/python -m unittest discover -s tests -p test_fixtures.py -v
+          cd dist
+          sha256sum "$BINARY" > SHA256SUMS
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-amd64
+          path: |
+            dist/${{ env.BINARY }}
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: release-${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-amd64
+          path: dist
+
+      - name: Publish release for the pushed commit
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: main-${{ github.sha }}
+        run: |
+          sha256sum --check SHA256SUMS
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx false; then
+            echo "Release $TAG already published."
+            exit 0
+          fi
+          gh release create "$TAG" "$BINARY" SHA256SUMS \
+            --target "$GITHUB_SHA" \
+            --title "Linux x86-64 – ${GITHUB_SHA:0:12}" \
+            --notes "Built from $GITHUB_SHA for Linux x86-64. Download both assets, run sha256sum -c SHA256SUMS, then chmod +x $BINARY."

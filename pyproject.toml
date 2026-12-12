@@ -1,0 +1,9 @@
+[project]
+name = "dependency-pinning-scanner"
+version = "0.1.0"
+description = "Check external container images and package declarations for unpinned versions."
+requires-python = ">=3.11"
+dependencies = [
+    "packaging==26.4",
+    "PyYAML==6.0.4",
+]

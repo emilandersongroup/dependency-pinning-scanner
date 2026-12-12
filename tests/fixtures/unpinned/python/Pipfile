@@ -1,0 +1,5 @@
+[packages]
+flask = "*"
+
+[dev-packages]
+ruff = ">=0.9.0"

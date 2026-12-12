@@ -1,0 +1,9 @@
+services:
+  proxy:
+    image: nginx@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  worker:
+    build:
+      dockerfile_inline: |
+        FROM alpine:3.20.3
+      additional_contexts:
+        tools: docker-image://busybox:1.37.0

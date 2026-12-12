@@ -1,0 +1,8 @@
+ARG BASE=node:latest
+FROM --platform=$BUILDPLATFORM \
+    ${BASE} AS builder
+RUN node --version
+
+FROM scratch
+COPY --from=builder /usr/local/bin/node /node
+COPY --from=busybox /bin/sh /bin/sh

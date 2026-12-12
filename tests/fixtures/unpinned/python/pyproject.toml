@@ -1,0 +1,7 @@
+[project]
+name = "fixture"
+version = "1.0.0"
+dependencies = ["httpx>=0.28.1"]
+
+[project.optional-dependencies]
+test = ["pytest"]

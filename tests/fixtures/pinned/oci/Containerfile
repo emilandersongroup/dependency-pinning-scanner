@@ -1,0 +1,8 @@
+ARG BASE=node:22.12.0-alpine
+FROM --platform=$BUILDPLATFORM \
+    ${BASE} AS builder
+RUN node --version
+
+FROM scratch
+COPY --from=builder /usr/local/bin/node /node
+COPY --from=busybox:1.37.0 /bin/sh /bin/sh
